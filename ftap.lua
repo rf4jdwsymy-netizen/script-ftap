@@ -1,3 +1,14 @@
+task.spawn(function()
+    local sound = Instance.new("Sound")
+    sound.SoundId = "rbxassetid://1843529638"
+    sound.Volume = 5
+    sound.PlayOnRemove = true
+    sound.Parent = workspace
+
+    -- 一回再生して削除（これが一番安定）
+    sound:Destroy()
+end)
+
 local OrionLib = loadstring(game:HttpGet(('https://raw.githubusercontent.com/nooblol2/SolarisHub.gg/refs/heads/main/good.orion')))()
 
 local Players = game:GetService("Players")
@@ -3670,7 +3681,7 @@ function MiscFeature.ExecuteBarrierDestroyer()
     task.wait(0.5)
     
     OrionLib:MakeNotification({
-        Name = "poop hub",
+        Name = "Brrier Check",
         Content = "Checking barrier...",
         Image = "rbxassetid://4483345998",
         Time = 2
@@ -4194,14 +4205,39 @@ MainLoop()
 -- UI構築
 -- ============================================
 local Window = OrionLib:MakeWindow({
-    Name = "Nebula Hub",
+    Name = "Flings things and people",
     HidePremium = false,
     SaveConfig = true,
-    ConfigFolder = "NebulaHub",
+    ConfigFolder = "KiraHub",
     IntroEnabledLong = true,
     IntroText = false,
     FreeMouse = true,
 })
+-- UI強制サイズ変更
+task.spawn(function()
+    repeat task.wait() until game.CoreGui:FindFirstChild("Orion")
+
+    local orion = game.CoreGui:FindFirstChild("Orion")
+    if not orion then return end
+
+    -- Orionの中の「Main」フレームを探す
+    local main
+    for _, v in pairs(orion:GetDescendants()) do
+        if v:IsA("Frame") and v.Name == "Main" then
+            main = v
+            break
+        end
+    end
+
+    if not main then
+        warn("Main frame not found")
+        return
+    end
+
+    -- サイズ強制変更
+    main.Size = UDim2.new(0, 600, 0, 700)
+    main.Position = UDim2.new(0.5, -300, 0.5, -350)
+end)
 
 -- ============================================
 -- タブ一括作成（指定された順序）
@@ -4211,14 +4247,14 @@ local AntiTab = Window:MakeTab({Name = "invisibility",Icon = "rbxassetid://77340
 local PlayerTab = Window:MakeTab({Name = "Player",Icon = "rbxassetid://7733956134",PremiumOnly = false})
 local BlobmanBetaTab = Window:MakeTab({Name = "Blobman",Icon = "rbxassetid://7733916988",PremiumOnly = false})
 local SnowTab = Window:MakeTab({Name = "Snowball",Icon = "rbxassetid://7733955740",PremiumOnly = false})
-local AuraTab = Window:MakeTab({Name = "Aura",Icon = "rbxassetid://7743868000",PremiumOnly = false})
+local AuraTab = Window:MakeTab({Name = "Auras",Icon = "rbxassetid://7743868000",PremiumOnly = false})
 local PvPTab = Window:MakeTab({Name = "PvP",Icon = "rbxassetid://7733771628",PremiumOnly = false})
-local LoopTab = Window:MakeTab({Name = "Loop",Icon = "",PremiumOnly = false})
+local LoopTab = Window:MakeTab({Name = "Loop",Icon = "rbxassetid://4483345998",PremiumOnly = false})
 local TeleportTab = Window:MakeTab({Name = "Teleport",Icon = "rbxassetid://7733955740",PremiumOnly = false})
 local VisualsTab = Window:MakeTab({Name = "Visuals", Icon = "rbxassetid://7733774602",PremiumOnly = false})
 local LineTab = Window:MakeTab({Name = "Line",Icon = "rbxassetid://7734022107",PremiumOnly = false})
 local ToyModTab = Window:MakeTab({Name = "ToyMod",Icon = "rbxassetid://7733956134",PremiumOnly = false})
-local TrainTab = Window:MakeTab({Name = "Train Control",Icon = "",PremiumOnly = false})
+local TrainTab = Window:MakeTab({Name = "Train Control",Icon = "rbxassetid://4483345998",PremiumOnly = false})
 local MiscTab = Window:MakeTab({Name = "Misc",Icon = "rbxassetid://7733970442",PremiumOnly = false})
 local KeybindTab = Window:MakeTab({Name = "Keybind",Icon = "rbxassetid://7743869317",PremiumOnly = false})
 local CRTab = Window:MakeTab({Name = "Credit",Icon = "rbxassetid://7733673987",PremiumOnly = false})
@@ -4732,7 +4768,6 @@ BlobmanBetaTab:AddButton({
         end)
     end
 })
-
 BlobmanBetaTab:AddButton({
     Name = "Bring",
     Callback = function()
@@ -4805,6 +4840,12 @@ BlobmanBetaTab:AddButton({
 
 BlobmanBetaTab:AddSection({ Name = "Kick all" })
 
+BlobmanBetaTab:AddParagraph(
+    "⚠️ Blobman Kick All Guide",
+    "1. Loop Kick can be enabled without sitting on Blobman.\n" ..
+    "2. Normal Kick requires you to sit on Blobman before enabling."
+)
+
 BlobmanBetaTab:AddButton({
     Name = "Kick All Execute",
     Callback = function()
@@ -4813,213 +4854,188 @@ BlobmanBetaTab:AddButton({
             return
         end
         Settings.BlobmanBeta.isExecuting = true
-        
-        local function executeKick()
-            local blob = BlobmanBetaFeature.getBlobman()
-            if not blob then
-                blob = BlobmanBetaFeature.spawnBlobman()
-                if not blob then
-                    OrionLib:MakeNotification({Name = "Error", Content = "Failed to spawn Blobman", Time = 5})
-                    return false
-                end
-            end
-            
-            if not BlobmanBetaFeature.isSittingOnBlobman() then
-                BlobmanBetaFeature.ensureSitBlobman()
-                if not BlobmanBetaFeature.isSittingOnBlobman() then
-                    OrionLib:MakeNotification({Name = "Error", Content = "Not sitting on Blobman", Time = 4})
-                    return false
-                end
-            end
-            
-            BlobmanBetaFeature.ensureSitBlobman()
-            
-            local targets = {}
-            for _, plr in Players:GetPlayers() do
-                if plr == LocalPlayer then continue end
-                if Settings.BlobmanBeta.ignoreFriends then
-                    local isFriend = false
-                    pcall(function() isFriend = plr:IsFriendsWith(LocalPlayer.UserId) end)
-                    if isFriend then continue end
-                end
-                local char = plr.Character
-                if not char then continue end
-                local root = char:FindFirstChild("HumanoidRootPart")
-                if not root then continue end
-                local playerY = root.Position.Y
-                if playerY < -25.072832107543945 then continue end
-                local shouldIgnore = false
-                for _, ignoreHeight in ipairs(Settings.BlobmanBeta.ignoreHeights) do
-                    if math.abs(playerY - ignoreHeight) < 0.1 then
-                        shouldIgnore = true
-                        break
-                    end
-                end
-                if shouldIgnore then continue end
-                table.insert(targets, {plr = plr, root = root})
-            end
-            
-            for i = #targets, 2, -1 do
-                local j = math.random(i)
-                targets[i], targets[j] = targets[j], targets[i]
-            end
-            
-            if blob then
-                local blobPos = blob:FindFirstChild("VehicleSeat")
-                if blobPos then
-                    blobPos = blobPos.Position
-                    table.sort(targets, function(a, b)
-                        local distA = (a.root.Position - blobPos).Magnitude
-                        local distB = (b.root.Position - blobPos).Magnitude
-                        return distA < distB
-                    end)
-                end
-            end
-            
-            for _, t in ipairs(targets) do
-                local kickSuccess = false
-                local retries = 2
-                while not kickSuccess and retries > 0 do
-                    if not BlobmanBetaFeature.isSittingOnBlobman() then
-                        BlobmanBetaFeature.ensureSitBlobman()
-                        if not BlobmanBetaFeature.isSittingOnBlobman() then break end
-                    end
-                    local myRoot = BlobmanBetaFeature.getLocalRoot()
-                    if myRoot and t.root then
-                        local pos = myRoot.CFrame
-                        myRoot.CFrame = t.root.CFrame
-                        task.wait(0.07)
-                        BlobmanBetaFeature.blobKick(blob, t.root, Settings.BlobmanBeta.currentSide)
-                        kickSuccess = true
-                        task.wait(Settings.BlobmanBeta.KickDelay)
-                        myRoot.CFrame = pos
-                        task.wait(0.02)
-                    else
-                        retries = retries - 1
-                    end
-                end
-            end
-            
-            BlobmanBetaFeature.destroyBlobman()
-            OrionLib:MakeNotification({Name = "Complete", Content = "Kick All executed", Time = 5})
-            return true
+
+        local Players = game:GetService("Players")
+        local LocalPlayer = Players.LocalPlayer
+        local myRoot = BlobmanBetaFeature.getLocalRoot()
+        if not myRoot then
+            OrionLib:MakeNotification({Name="Error", Content="Cannot find local root", Time=4})
+            Settings.BlobmanBeta.isExecuting = false
+            return
         end
-        
-        executeKick()
+
+        local blob
+        -- 🔥 Blobman維持・即座りループ
+        local function maintainBlob()
+            blob = BlobmanBetaFeature.getBlobman() or BlobmanBetaFeature.spawnBlobman()
+            if blob then
+                task.spawn(function()
+                    while Settings.BlobmanBeta.isExecuting do
+                        if not BlobmanBetaFeature.isSittingOnBlobman() then
+                            BlobmanBetaFeature.ensureSitBlobman()
+                        end
+                        task.wait(0.001)
+                    end
+                end)
+            end
+        end
+
+        maintainBlob()
+        task.wait(0.01)
+        if not BlobmanBetaFeature.isSittingOnBlobman() then
+            BlobmanBetaFeature.ensureSitBlobman()
+            task.wait(0.005)
+        end
+
+        if not BlobmanBetaFeature.isSittingOnBlobman() then
+            OrionLib:MakeNotification({Name="Error", Content="Cannot sit on Blobman", Time=4})
+            Settings.BlobmanBeta.isExecuting = false
+            return
+        end
+
+        -- 🔥 ターゲット全員取得
+        local targets = {}
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= LocalPlayer then
+                local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+                if root then
+                    table.insert(targets, root)
+                end
+            end
+        end
+
+        -- 🔥 Blobman座席近く順にソート
+        if blob and blob:FindFirstChild("VehicleSeat") then
+            local pos = blob.VehicleSeat.Position
+            table.sort(targets, function(a,b)
+                return (a.Position - pos).Magnitude < (b.Position - pos).Magnitude
+            end)
+        end
+
+        -- 🔥 全員掴み→即次のターゲットへテレポート
+        for i, root in ipairs(targets) do
+            if root and root.Parent then
+                if not BlobmanBetaFeature.isSittingOnBlobman() then
+                    BlobmanBetaFeature.ensureSitBlobman()
+                    task.wait(0.001)
+                end
+
+                local old = myRoot.CFrame
+                -- 即テレポート（少し浮かす）
+                myRoot.CFrame = root.CFrame + Vector3.new(0,2,0)
+                task.wait(0.001)
+
+                -- 🔥 掴む＆キック
+                BlobmanBetaFeature.blobGrab(blob, root, (i % 2 == 0) and "Left" or "Right")
+                task.wait(0.05)
+                BlobmanBetaFeature.blobKick(blob, root, Settings.BlobmanBeta.currentSide)
+                BlobmanBetaFeature.ungrab(root)
+
+                -- 次のターゲットに即テレポート
+                myRoot.CFrame = old -- 戻さずでも可。次ループで上書きされます
+                task.wait(0.001)
+            end
+        end
+
+        -- 🔥 Blobman消去
+        if blob then BlobmanBetaFeature.destroyBlobman() end
+        OrionLib:MakeNotification({Name="Complete", Content="Kick All finished!", Time=5})
         Settings.BlobmanBeta.isExecuting = false
     end
 })
 
--- ===== UI トグル =====
 BlobmanBetaTab:AddToggle({
     Name = "Kick All Loop",
     Default = false,
     Callback = function(v)
-        Settings.BlobmanBeta.isLooping = v
+        Settings.BlobmanBeta.isExecuting = v
+
+        local Players = game:GetService("Players")
+        local LocalPlayer = Players.LocalPlayer
+        local myRoot = BlobmanBetaFeature.getLocalRoot()
+
+        if not myRoot then
+            OrionLib:MakeNotification({Name="Error", Content="Cannot find local root", Time=4})
+            Settings.BlobmanBeta.isExecuting = false
+            return
+        end
+
+        local blob
+        local loopTask
+
+        local function maintainBlob()
+            blob = BlobmanBetaFeature.getBlobman() or BlobmanBetaFeature.spawnBlobman()
+            if blob then
+                task.spawn(function()
+                    while Settings.BlobmanBeta.isExecuting do
+                        if not BlobmanBetaFeature.isSittingOnBlobman() then
+                            BlobmanBetaFeature.ensureSitBlobman()
+                        end
+                        task.wait(0.001)
+                    end
+                end)
+            end
+        end
 
         if v then
-            -- 非同期でループ開始
-            task.spawn(function()
-                while Settings.BlobmanBeta.isLooping do
-                    if Settings.BlobmanBeta.isExecuting then
-                        task.wait(1)
-                    else
-                        Settings.BlobmanBeta.isExecuting = true
-                        
-                        local success = (function()
-                            local blob = BlobmanBetaFeature.getBlobman()
-                            if not blob then
-                                blob = BlobmanBetaFeature.spawnBlobman()
-                                if not blob then
-                                    OrionLib:MakeNotification({Name = "Error", Content = "Failed to spawn Blobman", Time = 5})
-                                    return false
-                                end
-                            end
-                            
-                            if not BlobmanBetaFeature.isSittingOnBlobman() then
-                                BlobmanBetaFeature.ensureSitBlobman()
-                                if not BlobmanBetaFeature.isSittingOnBlobman() then
-                                    OrionLib:MakeNotification({Name = "Error", Content = "Not sitting on Blobman", Time = 4})
-                                    return false
-                                end
-                            end
-                            
-                            local targets = {}
-                            for _, plr in ipairs(Players:GetPlayers()) do
-                                if plr == LocalPlayer then continue end
-                                if Settings.BlobmanBeta.ignoreFriends then
-                                    local isFriend = false
-                                    pcall(function() isFriend = plr:IsFriendsWith(LocalPlayer.UserId) end)
-                                    if isFriend then continue end
-                                end
-                                local char = plr.Character
-                                if not char then continue end
-                                local root = char:FindFirstChild("HumanoidRootPart")
-                                if not root then continue end
-                                local playerY = root.Position.Y
-                                if playerY < -25 then continue end
-                                local shouldIgnore = false
-                                for _, ignoreHeight in ipairs(Settings.BlobmanBeta.ignoreHeights) do
-                                    if math.abs(playerY - ignoreHeight) < 0.1 then
-                                        shouldIgnore = true
-                                        break
-                                    end
-                                end
-                                if shouldIgnore then continue end
-                                table.insert(targets, {plr = plr, root = root})
-                            end
-                            
-                            for i = #targets, 2, -1 do
-                                local j = math.random(i)
-                                targets[i], targets[j] = targets[j], targets[i]
-                            end
-                            
-                            if blob then
-                                local blobPos = blob:FindFirstChild("VehicleSeat")
-                                if blobPos then
-                                    blobPos = blobPos.Position
-                                    table.sort(targets, function(a, b)
-                                        local distA = (a.root.Position - blobPos).Magnitude
-                                        local distB = (b.root.Position - blobPos).Magnitude
-                                        return distA < distB
-                                    end)
-                                end
-                            end
-                            
-                            for _, t in ipairs(targets) do
-                                local kickSuccess = false
-                                local retries = 2
-                                while not kickSuccess and retries > 0 do
-                                    if not BlobmanBetaFeature.isSittingOnBlobman() then
-                                        BlobmanBetaFeature.ensureSitBlobman()
-                                        if not BlobmanBetaFeature.isSittingOnBlobman() then break end
-                                    end
-                                    local myRoot = BlobmanBetaFeature.getLocalRoot()
-                                    if myRoot and t.root then
-                                        local pos = myRoot.CFrame
-                                        myRoot.CFrame = t.root.CFrame
-                                        task.wait(0.07)
-                                        BlobmanBetaFeature.blobKick(blob, t.root, Settings.BlobmanBeta.currentSide)
-                                        kickSuccess = true
-                                        task.wait(Settings.BlobmanBeta.KickDelay)
-                                        myRoot.CFrame = pos
-                                        task.wait(0.02)
-                                    else
-                                        retries = retries - 1
-                                    end
-                                end
-                            end
-                            
-                            BlobmanBetaFeature.destroyBlobman()
-                            OrionLib:MakeNotification({Name = "Complete", Content = "Kick All executed", Time = 3})
-                            return true
-                        end)()
-                        
-                        Settings.BlobmanBeta.isExecuting = false
-                        task.wait(1) -- 次ループまで少し待機
+            maintainBlob()
+
+            loopTask = task.spawn(function()
+                while Settings.BlobmanBeta.isExecuting do
+                    if not blob or not blob.PrimaryPart then
+                        blob = BlobmanBetaFeature.getBlobman() or BlobmanBetaFeature.spawnBlobman()
+                        task.wait(0.01)
+                        continue
                     end
+
+                    if not BlobmanBetaFeature.isSittingOnBlobman() then
+                        BlobmanBetaFeature.ensureSitBlobman()
+                        task.wait(0.001)
+                    end
+
+                    local targets = {}
+                    for _, plr in ipairs(Players:GetPlayers()) do
+                        if plr ~= LocalPlayer then
+                            local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+                            if root then
+                                table.insert(targets, root)
+                            end
+                        end
+                    end
+
+                    if blob:FindFirstChild("VehicleSeat") then
+                        local pos = blob.VehicleSeat.Position
+                        table.sort(targets, function(a,b)
+                            return (a.Position - pos).Magnitude < (b.Position - pos).Magnitude
+                        end)
+                    end
+
+                    for i, root in ipairs(targets) do
+                        if not Settings.BlobmanBeta.isExecuting then break end
+                        if root and root.Parent then
+                            -- 少し浮かすだけで精度アップ
+                            local targetCFrame = CFrame.new(root.Position + Vector3.new(0,0.5,0), root.Position)
+                            myRoot.CFrame = targetCFrame
+
+                            -- 即掴み→即キック
+                            BlobmanBetaFeature.blobGrab(blob, root, (i % 2 == 0) and "Left" or "Right")
+                            BlobmanBetaFeature.blobKick(blob, root, Settings.BlobmanBeta.currentSide)
+                            BlobmanBetaFeature.ungrab(root)
+
+                            task.wait(0.001) -- 最小待機で次ターゲット
+                        end
+                    end
+
+                    task.wait(0.05) -- ループ間隔を少しだけ確保
                 end
+
+                if blob then BlobmanBetaFeature.destroyBlobman() end
+                OrionLib:MakeNotification({Name="Complete", Content="Kick Loop stopped", Time=5})
             end)
+        else
+            Settings.BlobmanBeta.isExecuting = false
+            if loopTask then task.cancel(loopTask) loopTask=nil end
+            if blob then BlobmanBetaFeature.destroyBlobman() end
         end
     end
 })
@@ -5291,7 +5307,7 @@ local MovementSection = PlayerTab:AddSection({ Name = "Player Movement" })
 
 -- Speed Boost Toggle
 MovementSection:AddToggle({
-    Name = "Speed Boost",
+    Name = "Walkspeed",
     CurrentValue = false,
     Callback = function(value)
         SpeedOn = value
@@ -5305,7 +5321,7 @@ MovementSection:AddToggle({
 
 -- Speed Boost Slider
 MovementSection:AddSlider({
-    Name = "Speed Multiplier",
+    Name = "Speed",
     Range = {16, 100},
     Increment = 1,
     CurrentValue = 16,
@@ -5342,7 +5358,7 @@ JumpSection:AddSlider({
 local NoclipSection = PlayerTab:AddSection({ Name = "Noclip" })
 
 NoclipSection:AddToggle({
-    Name = "Enable Noclip",
+    Name = "Noclip",
     CurrentValue = false,
     Callback = function(value)
         NoclipOn = value
@@ -6432,6 +6448,13 @@ ToyModTab:AddToggle({Name = "Link Speed", Default = false, Callback = function(v
 -- Train Controlタブ
 -- ============================================
 
+TrainTab:AddParagraph(
+    "⚠️ Train Control Guide",
+    "1. You don’t have to do anything lol\n"
+)
+
+TrainTab:AddSection({ Name = "Train Control" })
+
 TrainTab:AddToggle({
     Name = "Train Control",
     Default = false,
@@ -6452,6 +6475,8 @@ TrainTab:AddToggle({
         end
     end    
 })
+
+TrainTab:AddSection({ Name = "Settings" })
 
 TrainTab:AddSlider({
     Name = "Flying Speed",
@@ -6536,23 +6561,6 @@ local function stopRainbow()
 end
 
 -- ===== UI =====
-MiscTab:AddSection({
-    Name = "Rainbow"
-})
-
-MiscTab:AddToggle({
-    Name = "Rainbow Map",
-    Default = false,
-    Callback = function(v)
-        rainbowActive = v
-        if v then
-            startRainbow()
-        else
-            stopRainbow()
-        end
-    end
-})
-
 MiscTab:AddSection({ Name = "Camera" })
 
 MiscTab:AddToggle({
@@ -6684,7 +6692,7 @@ MiscTab:AddButton({
         State.isBarrierRunning = true
         
         OrionLib:MakeNotification({
-            Name = "Solaris Hub",
+            Name = "Kira Hub",
             Content = "Starting barrier destruction...",
             Image = "rbxassetid://4483345998",
             Time = 2
@@ -6740,8 +6748,30 @@ KeybindTab:AddBind({
 })
 
 CRTab:AddParagraph(
-    "Nebula Hub owner",
+    "Kira Hub owner",
     "midoru"
+)
+
+local InfoTab = Window:MakeTab({
+    Name = "Information",
+    Icon = "rbxassetid://4483345998"
+})
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local localPlayer = Players.LocalPlayer
+
+-- ===== アカウント情報 =====
+local accountAge = localPlayer.AccountAge
+local createdDate = os.date("%Y/%m/%d", os.time() - (accountAge * 86400))
+
+InfoTab:AddParagraph(
+    "Account Info",
+    "Username: " .. localPlayer.Name ..
+    "\nUserId: " .. localPlayer.UserId ..
+    "\nAccount Created: " .. createdDate ..
+    "\nAccount Age: " .. accountAge .. " days"
 )
 
 OrionLib:Init()
